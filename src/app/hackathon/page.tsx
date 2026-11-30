@@ -87,15 +87,11 @@ export default function HackathonPage() {
               <p className="rise inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold ring-1 ring-white/25">
                 <span className="hb-dot" aria-hidden /> Mon, Nov 30 · Niagara College
               </p>
-              <Headline
-                as="h1"
-                onLoad
-                lines={["The Final", "Hackathon"]}
-                className="mt-4 text-[clamp(3rem,10vw,7rem)]"
-              />
-              <p className="rise mt-4 max-w-md text-lg text-white/85 sm:text-xl" style={d(400)}>
-                Build something that makes student life better. Beginners welcome.
-              </p>
+              <div className="rise mt-6 max-w-2xl" style={d(400)}>
+                <p className="font-mono text-sm font-medium uppercase tracking-wider text-[#ffd166] sm:text-base">This year's theme</p>
+                <h1 className="headline mt-3 text-[clamp(2.5rem,7vw,5rem)] leading-[1.02]">
+                  Build something that makes <span className="text-[#ffd166]">student life better.</span>
+                </h1>              </div>
               <div className="rise mt-7 flex flex-wrap gap-3" style={d(500)}>
                 <SubmitButton />
                 <a
@@ -107,11 +103,11 @@ export default function HackathonPage() {
               </div>
             </div>
 
-            <div className="relative mx-auto w-full max-w-sm">
+            <div className="relative mx-auto w-full max-w-lg">
               <div className="hb-bubble" aria-hidden>
                 Huss Huss Huss!
               </div>
-              <Mascot className="mx-auto w-3/4 sm:w-4/5" />
+              <Mascot className="mx-auto w-2/3 sm:w-3/5" />
               <div className="mt-4">
                 <MissionClock start={START} deadline={SUBMIT_BY} end={END} />
               </div>

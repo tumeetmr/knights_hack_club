@@ -49,18 +49,18 @@ export function MissionClock({ start, deadline, end }: { start: string; deadline
     : note ?? label;
 
   return (
-    <div className="rounded-3xl bg-white/95 p-4 text-ink shadow-lg shadow-ink/20 ring-1 ring-white sm:p-5">
-      <p className="text-center font-mono text-xs font-medium uppercase tracking-wider text-knight-600">{label}</p>
+    <div className="rounded-3xl bg-white/95 p-5 text-ink shadow-lg shadow-ink/20 ring-1 ring-white sm:p-7">
+      <p className="text-center font-mono text-sm font-semibold uppercase tracking-wider text-knight-600 sm:text-base">{label}</p>
       {note ? (
-        <p className="mt-2 text-center text-lg font-bold tracking-tight">{note}</p>
+        <p className="mt-3 text-center text-2xl font-bold sm:text-3xl tracking-tight">{note}</p>
       ) : (
         <>
           <p className="sr-only">{spoken}</p>
-          <div className="mt-3 flex justify-center gap-2" aria-hidden>
+          <div className="mt-4 flex justify-center gap-2 sm:gap-3" aria-hidden>
             {(units ?? [["hours", -1], ["min", -1], ["sec", -1]]).map(([unit, value]) => (
-              <div key={unit} className="min-w-16 rounded-2xl bg-knight-50 px-3 py-2 text-center">
-                <span className="headline block text-4xl text-knight-600 tabular-nums">{value < 0 ? "--" : pad(value)}</span>
-                <span className="mt-1 block text-[0.6875rem] font-semibold uppercase tracking-wider text-ink/50">{unit}</span>
+              <div key={unit} className="min-w-0 flex-1 rounded-2xl bg-knight-50 px-2 py-3 text-center sm:px-3 sm:py-4">
+                <span className="headline block text-[clamp(2.5rem,9vw,4.5rem)] leading-none text-knight-600 tabular-nums">{value < 0 ? "--" : pad(value)}</span>
+                <span className="mt-2 block text-xs font-semibold sm:text-sm uppercase tracking-wider text-ink/50">{unit}</span>
               </div>
             ))}
           </div>
