@@ -213,7 +213,7 @@ export async function importChallengesAction(_prev: FormState, fd: FormData): Pr
 
 /**
  * Adds the 25-challenge Christmas CTF. Its flags are built from the server secret here, so they never
- * sit in the public repo. Challenges whose title already exists are skipped, so clicking twice is safe.
+ * sit in the public repo. Challenges whose title already exists are skipped (only their hint is refreshed), so clicking twice is safe.
  */
 export async function addChristmasPackAction(_prev: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
@@ -229,6 +229,10 @@ export async function addChristmasPackAction(_prev: FormState, fd: FormData): Pr
   const added = await db.transaction(async (tx) => {
     const existing = new Set((await tx.select({ title: challenges.title }).from(challenges)).map((c) => c.title.toLowerCase()));
     const fresh = rows.filter((r) => !existing.has(r.title.toLowerCase()));
+    // Challenges already on the board keep everything except the hint, which follows the pack's latest wording.
+    for (const r of rows.filter((r) => existing.has(r.title.toLowerCase()))) {
+      await tx.update(challenges).set({ hint: r.hint }).where(sql`lower(${challenges.title}) = ${r.title.toLowerCase()}`);
+    }
     if (fresh.length) {
       const [{ position }] = await tx.select({ position: nextPosition }).from(challenges);
       await tx.insert(challenges).values(fresh.map((r, i) => ({ ...r, position: position + i })));
@@ -236,7 +240,7 @@ export async function addChristmasPackAction(_prev: FormState, fd: FormData): Pr
     return fresh.length;
   });
   refresh();
-  if (!added) return { ok: "The Christmas pack is already added. Nothing new to import." };
+  if (!added) return { ok: "The Christmas pack is already added. Hints were refreshed to the latest wording." };
   const skipped = rows.length - added;
   return {
     ok: `Added ${added} Christmas challenge${added === 1 ? "" : "s"}${publish ? " and published them" : " as drafts"}.${skipped ? ` Skipped ${skipped} that already existed.` : ""}`,
