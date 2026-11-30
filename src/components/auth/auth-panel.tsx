@@ -27,7 +27,7 @@ export function AuthPanel({
       {split ? (
         <div className="relative grid w-full max-w-md gap-6 lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-16">
           <div className="text-center lg:text-left">
-            <p className="rise caret font-mono text-xs text-knight-300 sm:text-sm">{eyebrow}</p>
+            <p aria-hidden className="rise caret font-mono text-xs text-knight-300 sm:text-sm">{eyebrow}</p>
             <h1 className="headline rise mt-3 text-[clamp(3rem,12vw,6.5rem)]" style={{ "--d": "100ms" } as CSSProperties}>
               {title}
             </h1>
@@ -46,7 +46,7 @@ export function AuthPanel({
         </div>
       ) : (
         <div className="relative w-full max-w-md">
-          <p className="rise caret text-center font-mono text-xs text-knight-300 sm:text-sm">{eyebrow}</p>
+          <p aria-hidden className="rise caret text-center font-mono text-xs text-knight-300 sm:text-sm">{eyebrow}</p>
           <h1 className="headline rise mt-4 text-center text-[clamp(3.5rem,14vw,6.5rem)]" style={{ "--d": "100ms" } as CSSProperties}>
             {title}
           </h1>

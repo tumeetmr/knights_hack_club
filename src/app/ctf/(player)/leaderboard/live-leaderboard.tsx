@@ -111,6 +111,30 @@ function useRankAnimations(container: RefObject<HTMLDivElement | null>, rows: Ro
   }, [container, rows]);
 }
 
+/**
+ * Says your rank out loud (screen readers only) when it changes after a refresh, so blind players
+ * hear "You moved up to #3" without the whole board being re-read every few seconds.
+ */
+function useRankAnnouncement(rows: Row[], me: number | null) {
+  const index = me === null ? -1 : rows.findIndex((r) => r.playerId === me);
+  const rank = index === -1 ? null : index + 1;
+  const score = index === -1 ? null : rows[index].score;
+  const prev = useRef({ rank, score });
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const before = prev.current;
+    prev.current = { rank, score };
+    if (rank === null || score === null) return;
+    if (before.rank === null) setMessage(`You're on the board at #${rank} with ${score} points.`);
+    else if (rank < before.rank) setMessage(`You moved up to #${rank} with ${score} points.`);
+    else if (rank > before.rank) setMessage(`You dropped to #${rank}. You have ${score} points.`);
+    else if (score !== before.score) setMessage(`Your score is now ${score} points. Still #${rank}.`);
+  }, [rank, score]);
+
+  return message;
+}
+
 export function LiveLeaderboard({ initial, me }: { initial: Board; me: number | null }) {
   const { board, offline } = useLiveBoard(initial);
   const { rows, status, registered, kind, eventTitle } = board;
@@ -121,9 +145,13 @@ export function LiveLeaderboard({ initial, me }: { initial: Board; me: number | 
 
   const root = useRef<HTMLDivElement>(null);
   useRankAnimations(root, rows);
+  const announcement = useRankAnnouncement(rows, me);
 
   return (
     <div ref={root} className="contents">
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
       <section className="relative overflow-clip rounded-[2rem] bg-ink text-white lg:rounded-[2.5rem]">
         <div className="bg-grid absolute inset-0" aria-hidden />
         <div className="absolute -left-32 -top-32 size-[320px] glow sm:size-[520px]" aria-hidden />
@@ -131,16 +159,16 @@ export function LiveLeaderboard({ initial, me }: { initial: Board; me: number | 
         <div className="relative mx-auto max-w-7xl px-5 pb-10 pt-28 sm:px-8 sm:pb-14 sm:pt-36">
           <div className="flex items-end justify-between gap-8">
             <div className="min-w-0">
-              <p className="font-mono text-xs text-knight-300 sm:text-sm">{"> ctf --leaderboard 🦌"}</p>
+              <p className="font-mono text-xs text-knight-300 sm:text-sm" aria-hidden>{"> ctf --leaderboard 🦌"}</p>
               <h1 className="headline mt-4 text-[clamp(3.5rem,11vw,8.5rem)]">Leaderboard</h1>
               {eventTitle && (
                 <nav className="mt-5 flex flex-wrap gap-2" aria-label="Choose a leaderboard">
                   {(
                     [
-                      ["event", `🎄 ${eventTitle}`],
-                      ["all", "All-time"],
+                      ["event", eventTitle, "🎄 "],
+                      ["all", "All-time", ""],
                     ] as const
-                  ).map(([k, label]) => (
+                  ).map(([k, label, emoji]) => (
                     <Link
                       key={k}
                       href={`/ctf/leaderboard?board=${k}`}
@@ -149,6 +177,7 @@ export function LiveLeaderboard({ initial, me }: { initial: Board; me: number | 
                         kind === k ? "bg-white text-ink" : "bg-white/10 text-white ring-1 ring-white/15 hover:bg-white/20"
                       }`}
                     >
+                      {emoji && <span aria-hidden>{emoji}</span>}
                       {label}
                     </Link>
                   ))}
@@ -161,7 +190,7 @@ export function LiveLeaderboard({ initial, me }: { initial: Board; me: number | 
                 </span>
                 {status === "live" &&
                   (offline ? (
-                    <span className="text-amber-300">· reconnecting…</span>
+                    <span role="status" className="text-amber-300">· reconnecting…</span>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 text-green-400">
                       · <span className="inline-block size-2 animate-pulse rounded-full bg-green-400" aria-hidden />
@@ -182,12 +211,16 @@ export function LiveLeaderboard({ initial, me }: { initial: Board; me: number | 
                   style={{ "--d": `${150 + i * 120}ms` } as CSSProperties}
                 >
                   <div className="flex items-center justify-between">
-                    <span className={`headline grid size-12 place-items-center rounded-full text-3xl ${medal[i]}`}>{i + 1}</span>
+                    <span className={`headline grid size-12 place-items-center rounded-full text-3xl ${medal[i]}`}>
+                      <span className="sr-only">Rank </span>
+                      {i + 1}
+                    </span>
                     {r.playerId === me && <span className="rounded-full bg-knight-300 px-2.5 py-1 font-mono text-[0.625rem] font-bold uppercase tracking-wider text-ink">You</span>}
                   </div>
                   <p className="mt-5 truncate text-2xl font-bold tracking-tight">{r.name}</p>
                   <p data-score className="headline mt-1 origin-left text-6xl tabular-nums text-knight-300">
                     {r.score}
+                    <span className="sr-only"> points</span>
                   </p>
                   <p className="mt-1 font-mono text-xs text-white/55">
                     {r.solved} solve{r.solved === 1 ? "" : "s"}
@@ -203,7 +236,7 @@ export function LiveLeaderboard({ initial, me }: { initial: Board; me: number | 
         <div className="mx-auto max-w-4xl px-5 py-12 sm:px-8 sm:py-16">
           {rows.length === 0 ? (
             <div className="py-6 text-center">
-              <p className="headline text-5xl sm:text-6xl">No scores yet.</p>
+              <h2 className="headline text-5xl sm:text-6xl">No scores yet.</h2>
               <p className="mt-4 text-ink/65">Be the first to capture a flag.</p>
               <Link href="/ctf" className="mt-6 inline-flex min-h-12 items-center rounded-full bg-ink px-7 font-bold text-white transition hover:bg-knight-600">
                 {me ? "Go to challenges" : "Register to play"}
@@ -219,7 +252,9 @@ export function LiveLeaderboard({ initial, me }: { initial: Board; me: number | 
                     data-player={r.playerId}
                     className={`relative flex items-center gap-4 border-b border-ink/10 bg-paper px-3 py-4 first:border-t sm:px-5 ${mine ? "rounded-2xl bg-knight-50 ring-1 ring-knight-500/30" : ""}`}
                   >
-                    <span className="w-9 shrink-0 font-mono text-sm font-medium text-ink/50">#{i + 4}</span>
+                    <span className="w-9 shrink-0 font-mono text-sm font-medium text-ink/50">
+                      <span className="sr-only">Rank </span>#{i + 4}
+                    </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-lg font-bold tracking-tight">
                         {r.name}
@@ -231,6 +266,7 @@ export function LiveLeaderboard({ initial, me }: { initial: Board; me: number | 
                     </span>
                     <span data-score className="headline origin-right text-4xl tabular-nums text-knight-600">
                       {r.score}
+                      <span className="sr-only"> points</span>
                     </span>
                   </li>
                 );

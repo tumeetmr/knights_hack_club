@@ -15,7 +15,7 @@ export function LoginForm({ next }: { next: string }) {
       <input type="hidden" name="next" value={next} />
       <div>
         <label htmlFor="email" className={label}>Email</label>
-        <input id="email" name="email" type="email" required autoComplete="email" defaultValue={state.values?.email} className={input} />
+        <input id="email" name="email" type="email" required autoComplete="email" defaultValue={state.values?.email} aria-invalid={state.error ? true : undefined} className={input} />
       </div>
       <div>
         <div className="flex items-center justify-between gap-3">
@@ -24,7 +24,7 @@ export function LoginForm({ next }: { next: string }) {
             Forgot password?
           </Link>
         </div>
-        <PasswordInput id="password" name="password" required autoComplete="current-password" />
+        <PasswordInput id="password" name="password" required autoComplete="current-password" aria-invalid={state.error ? true : undefined} />
       </div>
       <FormMessage state={state} />
       <button type="submit" disabled={pending} className={submitBtn}>

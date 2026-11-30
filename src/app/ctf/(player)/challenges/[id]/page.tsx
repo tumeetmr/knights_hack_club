@@ -65,7 +65,7 @@ export default async function ChallengePage({ params }: PageProps<"/ctf/challeng
             </span>
             {solved && (
               <span className="rounded-full bg-green-400 px-3 py-1 font-mono text-[0.6875rem] font-bold uppercase tracking-wider text-ink">
-                ✓ Solved
+                <span aria-hidden>✓ </span>Solved
               </span>
             )}
           </div>
@@ -138,7 +138,8 @@ export default async function ChallengePage({ params }: PageProps<"/ctf/challeng
                     rel={external ? "noopener noreferrer" : undefined}
                     className="flex min-h-14 items-center justify-center gap-2 rounded-full bg-knight-600 px-8 text-lg font-bold text-white shadow-lg shadow-knight-600/25 transition hover:bg-knight-500 active:scale-[0.98]"
                   >
-                    Open the challenge page ↗
+                    Open the challenge page <span aria-hidden>↗</span>
+                    <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                   <p className="text-center text-sm text-ink/60 sm:text-left">
                     Opens in a new tab. Come back here when you find the flag.
@@ -203,7 +204,10 @@ function Step({ n, title, done, children }: { n: number; title: string; done?: b
         >
           {n}
         </span>
-        <h2 id={`step-${n}`} className="text-2xl font-bold tracking-tight">{title}</h2>
+        <h2 id={`step-${n}`} className="text-2xl font-bold tracking-tight">
+          <span className="sr-only">Step {n}: </span>
+          {title}
+        </h2>
       </div>
       <div className="sm:pl-12">{children}</div>
     </section>

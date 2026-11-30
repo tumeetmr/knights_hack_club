@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Headline, icons, panel } from "@/components/ui";
 import { events } from "@/lib/events";
-import { DISCORD_URL } from "@/lib/links";
+import { DISCORD_URL, HACKER_PACKAGE_URL } from "@/lib/links";
 import { Mascot } from "./mascot";
 import { MissionClock } from "./mission-clock";
 
@@ -88,10 +88,11 @@ export default function HackathonPage() {
                 <span className="hb-dot" aria-hidden /> Mon, Nov 30 · Niagara College
               </p>
               <div className="rise mt-6 max-w-2xl" style={d(400)}>
-                <p className="font-mono text-sm font-medium uppercase tracking-wider text-[#ffd166] sm:text-base">This year's theme</p>
-                <h1 className="headline mt-3 text-[clamp(2.5rem,7vw,5rem)] leading-[1.02]">
+                <p className="font-mono text-sm font-medium uppercase tracking-wider text-[#ffd166] sm:text-base">This year&apos;s theme</p>
+                <h1 id="hero-title" className="headline mt-3 text-[clamp(2.5rem,7vw,5rem)] leading-[1.02]">
                   Build something that makes <span className="text-[#ffd166]">student life better.</span>
-                </h1>              </div>
+                </h1>
+              </div>
               <div className="rise mt-7 flex flex-wrap gap-3" style={d(500)}>
                 <SubmitButton />
                 <a
@@ -129,7 +130,7 @@ export default function HackathonPage() {
         <section className={`${panel} bg-paper ring-1 ring-ink/10`} aria-labelledby="how-title">
           <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20">
             <p className={`${kicker} text-knight-600`}>How it works</p>
-            <Headline lines={["Three steps"]} className="mt-2 text-[clamp(2.25rem,6vw,4rem)]" />
+            <Headline id="how-title" lines={["Three steps"]} className="mt-2 text-[clamp(2.25rem,6vw,4rem)]" />
             <ol className="mt-10 grid gap-4 sm:grid-cols-3">
               {steps.map((s, i) => (
                 <li key={s.title} data-reveal="up" style={d(i * 90)} className="hb-card relative rounded-3xl bg-knight-50 p-6">
@@ -148,7 +149,7 @@ export default function HackathonPage() {
           <div className="relative mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[20rem_1fr]">
             <div className="lg:sticky lg:top-28 lg:self-start">
               <p className={`${kicker} text-knight-300`}>Schedule</p>
-              <Headline lines={["The day"]} className="mt-2 text-[clamp(2.25rem,6vw,4rem)]" />
+              <Headline id="schedule-title" lines={["The day"]} className="mt-2 text-[clamp(2.25rem,6vw,4rem)]" />
               <p className="mt-3 text-white/65">Drop in around your classes. Only 8:00 PM is fixed.</p>
             </div>
             <ol className="grid gap-2">
@@ -181,7 +182,7 @@ export default function HackathonPage() {
         <section className={`${panel} bg-mist`} aria-labelledby="prizes-title">
           <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20">
             <p className={`${kicker} text-knight-600`}>Prizes</p>
-            <Headline lines={["Win some loot"]} className="mt-2 text-[clamp(2.25rem,6vw,4rem)]" />
+            <Headline id="prizes-title" lines={["Win some loot"]} className="mt-2 text-[clamp(2.25rem,6vw,4rem)]" />
             <ul className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {prizes.map((p, i) => (
                 <li key={p.award} data-reveal="up" style={d(i * 80)} className="hb-card flex flex-col rounded-3xl bg-paper p-4 ring-1 ring-ink/10 sm:p-6">
@@ -200,7 +201,7 @@ export default function HackathonPage() {
           <div className="relative mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-2 lg:gap-16">
             <div>
               <p className={`${kicker} text-white/70`}>Submit by 8:00 PM</p>
-              <Headline lines={["Send your", "demo video"]} className="mt-2 text-[clamp(2.25rem,6vw,4rem)]" />
+              <Headline id="submit-title" lines={["Send your", "demo video"]} className="mt-2 text-[clamp(2.25rem,6vw,4rem)]" />
               <ul className="mt-6 grid gap-2 text-white/90">
                 {["Under 2 minutes", "Who it's for and what it fixes", "Show the main feature working", "Resubmit anytime, the latest counts"].map(
                   (t) => (
@@ -243,21 +244,34 @@ export default function HackathonPage() {
         </section>
 
         {/* Help */}
-        <section className={`${panel} bg-paper ring-1 ring-ink/10`}>
+        <section className={`${panel} bg-paper ring-1 ring-ink/10`} aria-labelledby="help-title">
           <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-5 py-10 sm:flex-row sm:items-center sm:px-8">
             <div>
-              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Stuck? Ask us.</h2>
-              <p className="mt-1 text-ink/65">Mentors are in M215 all day. Joining late is fine.</p>
+              <h2 id="help-title" className="text-2xl font-bold tracking-tight sm:text-3xl">Stuck? Ask us.</h2>
+              <p className="mt-1 text-ink/65">
+                Mentors are in M215 all day. Joining late is fine. Starter resources are in the Hacker Package.
+              </p>
             </div>
-            <a
-              href={DISCORD_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 font-semibold text-white transition hover:bg-knight-600 [&_svg]:size-5"
-            >
-              {icons.discord} Join the Discord
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
+            <div className="flex flex-wrap gap-3">
+              <a
+                href={HACKER_PACKAGE_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border-2 border-ink px-6 py-3 font-semibold transition hover:bg-ink hover:text-white"
+              >
+                Hacker Package <span aria-hidden>↗</span>
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+              <a
+                href={DISCORD_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 font-semibold text-white transition hover:bg-knight-600 [&_svg]:size-5"
+              >
+                {icons.discord} Join the Discord
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </div>
           </div>
         </section>
       </main>

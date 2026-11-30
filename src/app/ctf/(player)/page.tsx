@@ -65,7 +65,7 @@ export default async function ChallengesPage() {
         <SnowSky />
         <div className="relative mx-auto max-w-7xl px-5 pb-10 pt-28 sm:px-8 sm:pb-14 sm:pt-36">
           <div className="flex flex-wrap items-center gap-3">
-            <p className="font-mono text-xs text-knight-300 sm:text-sm">{"> ctf --ho-ho-ho 🎅"}</p>
+            <p className="font-mono text-xs text-knight-300 sm:text-sm" aria-hidden>{"> ctf --ho-ho-ho 🎅"}</p>
             <span className={`rounded-full px-3 py-1 font-mono text-[0.6875rem] font-bold uppercase tracking-wider ${chipClass}`}>
               {during && <span className="mr-1.5 inline-block size-1.5 animate-pulse rounded-full bg-ink align-middle" aria-hidden />}
               {chipLabel}
@@ -152,7 +152,7 @@ export default async function ChallengesPage() {
 function Locked({ title, body }: { title: string; body: string }) {
   return (
     <div className="mx-auto max-w-xl py-6 text-center">
-      <p className="headline text-5xl sm:text-6xl">{title}</p>
+      <h2 className="headline text-5xl sm:text-6xl">{title}</h2>
       <p className="mt-4 text-ink/65">{body}</p>
     </div>
   );

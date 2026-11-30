@@ -9,8 +9,10 @@ export function Headline({
   as: Tag = "h2",
   onLoad = false,
   className = "",
+  id,
 }: {
   lines: string[];
+  id?: string;
   as?: "h1" | "h2" | "h3";
   onLoad?: boolean;
   className?: string;
@@ -22,6 +24,7 @@ export function Headline({
 
   return (
     <Tag
+      id={id}
       className={`headline ${onLoad ? "headline-load" : ""} ${className}`}
       data-reveal={onLoad ? undefined : "words"}
     >

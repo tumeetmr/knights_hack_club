@@ -13,7 +13,7 @@ export function FlagForm({ id, solved, canSubmit, points }: { id: number; solved
   if (done) {
     return (
       <div role="status" className="rounded-2xl bg-knight-600 px-5 py-4 text-white">
-        <p className="text-lg font-bold">🎄 {state.ok ?? "You solved this one!"}</p>
+        <p className="text-lg font-bold"><span aria-hidden>🎄 </span>{state.ok ?? "You solved this one!"}</p>
         <p className="mt-1 text-sm text-white/75">It&apos;s worth {points} points right now.</p>
       </div>
     );
@@ -43,7 +43,7 @@ export function FlagForm({ id, solved, canSubmit, points }: { id: number; solved
   return (
     <form action={action}>
       <input type="hidden" name="id" value={id} />
-      <p className="mb-3 text-ink/70">
+      <p id="flag-help" className="mb-3 text-ink/70">
         Paste the flag you found. It looks like <span className="font-mono font-bold text-ink">KH{"{...}"}</span>.
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -62,11 +62,14 @@ export function FlagForm({ id, solved, canSubmit, points }: { id: number; solved
             spellCheck={false}
             enterKeyHint="send"
             placeholder="KH{...}"
+            aria-describedby={state.error ? "flag-help flag-error" : "flag-help"}
+            aria-invalid={state.error ? true : undefined}
             className="w-full rounded-full bg-mist py-3.5 pl-5 pr-24 font-mono text-base text-ink ring-1 ring-ink/15 placeholder:text-ink/35 focus:outline-none focus:ring-2 focus:ring-knight-500"
           />
           <button
             type="button"
             onClick={paste}
+            aria-label="Paste flag from clipboard"
             className="absolute right-1.5 top-1/2 min-h-10 -translate-y-1/2 rounded-full bg-ink/10 px-4 text-sm font-bold text-ink transition hover:bg-ink/15 active:scale-95"
           >
             Paste
@@ -82,7 +85,7 @@ export function FlagForm({ id, solved, canSubmit, points }: { id: number; solved
       </div>
       {pasteNote && <p role="status" className="mt-3 text-sm text-ink/60">{pasteNote}</p>}
       {state.error && (
-        <p role="alert" className="mt-3 text-sm font-medium text-red-600">
+        <p id="flag-error" role="alert" className="mt-3 text-sm font-medium text-red-600">
           {state.error}
         </p>
       )}

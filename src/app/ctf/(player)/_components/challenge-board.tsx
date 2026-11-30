@@ -67,7 +67,7 @@ export function ChallengeBoard({ challenges }: { challenges: BoardChallenge[] })
                     isHalloween(c.category) ? (c.solved ? "text-orange-100" : "text-orange-400") : c.solved ? "text-knight-300" : "text-knight-600"
                   }`}
                 >
-                  {isHalloween(c.category) && "🎃 "}
+                  {isHalloween(c.category) && <span aria-hidden>🎃 </span>}
                   {c.category}
                 </span>
                 <span className="mt-1.5 block text-xl font-bold leading-tight tracking-tight">{c.title}</span>
@@ -76,7 +76,10 @@ export function ChallengeBoard({ challenges }: { challenges: BoardChallenge[] })
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-2">
-                <span className="headline text-4xl tabular-nums">{c.points}</span>
+                <span className="headline text-4xl tabular-nums">
+                  {c.points}
+                  <span className="sr-only"> points</span>
+                </span>
                 {c.points < c.basePoints && (
                   <span className={`-mt-2 font-mono text-xs line-through ${c.solved || isHalloween(c.category) ? "text-white/50" : "text-ink/40"}`}>
                     <span className="sr-only">was </span>
@@ -85,12 +88,12 @@ export function ChallengeBoard({ challenges }: { challenges: BoardChallenge[] })
                 )}
                 {c.id === startId && (
                   <span className="rounded-full bg-knight-500 px-2.5 py-1 font-mono text-[0.625rem] font-bold uppercase tracking-wider text-white">
-                    🎄 Start here
+                    <span aria-hidden>🎄 </span>Start here
                   </span>
                 )}
                 {c.solved && (
                   <span className="rounded-full bg-white/20 px-2.5 py-1 font-mono text-[0.625rem] font-bold uppercase tracking-wider">
-                    ⭐ Solved
+                    <span aria-hidden>⭐ </span>Solved
                   </span>
                 )}
               </span>

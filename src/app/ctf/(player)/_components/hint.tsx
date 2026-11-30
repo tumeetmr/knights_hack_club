@@ -1,12 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export function Hint({ text }: { text: string }) {
   const [shown, setShown] = useState(false);
+  const box = useRef<HTMLParagraphElement>(null);
+  // The button disappears once clicked, so move focus to the hint instead of dropping it on the page.
+  useEffect(() => {
+    if (shown) box.current?.focus();
+  }, [shown]);
   return shown ? (
-    <p role="status" className="max-w-xl rounded-2xl bg-knight-50 px-4 py-3.5 text-base leading-relaxed text-ink/85 ring-1 ring-knight-500/30">
-      <span className="block font-mono text-xs font-bold uppercase tracking-wider text-knight-600">🎁 Hint</span>
+    <p ref={box} tabIndex={-1} className="max-w-xl outline-none rounded-2xl bg-knight-50 px-4 py-3.5 text-base leading-relaxed text-ink/85 ring-1 ring-knight-500/30">
+      <span className="block font-mono text-xs font-bold uppercase tracking-wider text-knight-600"><span aria-hidden>🎁 </span>Hint</span>
       {text}
     </p>
   ) : (

@@ -41,7 +41,7 @@ export function CopyText({ text, label = "Tap to copy" }: { text: string; label?
           done ? "bg-green-400 text-ink" : "bg-white/15 text-white/80 group-hover:bg-white/25"
         }`}
       >
-        {done ? "Copied ✓" : label}
+        {done ? <>Copied<span aria-hidden> ✓</span></> : label}
       </span>
     </button>
   );

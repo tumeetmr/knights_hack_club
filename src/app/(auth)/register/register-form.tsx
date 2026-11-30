@@ -18,12 +18,13 @@ export function RegisterForm({ next }: { next: string }) {
       </div>
       <div>
         <label htmlFor="email" className={label}>Email</label>
-        <input id="email" name="email" type="email" required maxLength={120} autoComplete="email" defaultValue={state.values?.email} placeholder="you@ncstudents.niagaracollege.ca" className={input} />
-        <p className="mt-1.5 text-xs text-ink/50">Niagara College email only.</p>
+        <input id="email" name="email" type="email" required maxLength={120} autoComplete="email" defaultValue={state.values?.email} placeholder="you@ncstudents.niagaracollege.ca" aria-describedby="email-hint" className={input} />
+        <p id="email-hint" className="mt-1.5 text-xs text-ink/50">Niagara College email only.</p>
       </div>
       <div>
         <label htmlFor="password" className={label}>Password</label>
-        <PasswordInput id="password" name="password" required minLength={8} maxLength={100} autoComplete="new-password" placeholder="8+ characters" />
+        <PasswordInput id="password" name="password" required minLength={8} maxLength={100} autoComplete="new-password" placeholder="8+ characters" aria-describedby="password-hint" />
+        <p id="password-hint" className="mt-1.5 text-xs text-ink/50">At least 8 characters.</p>
       </div>
       <FormMessage state={state} />
       <button type="submit" disabled={pending} className={submitBtn}>

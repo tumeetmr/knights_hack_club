@@ -35,14 +35,23 @@ export function Countdown({ to, className = "" }: { to: string; className?: stri
     ["sec", s % 60],
   ] as const;
 
+  // The digits tick every second, so screen readers get a calm summary (to the minute) instead.
+  const spoken =
+    left === null
+      ? "Loading time remaining"
+      : `${parts[0][1]} days, ${parts[1][1]} hours, ${parts[2][1]} minutes remaining`;
+
   return (
-    <div className={`flex gap-2 sm:gap-3 ${className}`} role="timer" aria-label="Time remaining">
+    <div className={className}>
+      <p className="sr-only">{spoken}</p>
+      <div className="flex gap-2 sm:gap-3" aria-hidden>
       {parts.map(([unit, n]) => (
         <div key={unit} className="min-w-16 rounded-2xl bg-white/10 px-3 py-3 text-center ring-1 ring-white/15 sm:min-w-20 sm:px-4">
           <p className="headline text-4xl tabular-nums sm:text-5xl">{left === null ? "--" : pad(n)}</p>
           <p className="mt-1 font-mono text-[0.625rem] uppercase tracking-wider text-white/55">{unit}</p>
         </div>
       ))}
+      </div>
     </div>
   );
 }
