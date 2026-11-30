@@ -227,15 +227,27 @@ export async function addChristmasPackAction(_prev: FormState, fd: FormData): Pr
 
   const db = await getDb();
   const added = await db.transaction(async (tx) => {
-    const existing = new Set((await tx.select({ title: challenges.title }).from(challenges)).map((c) => c.title.toLowerCase()));
-    const fresh = rows.filter((r) => !existing.has(r.title.toLowerCase()));
+    const positions = new Map(
+      (await tx.select({ title: challenges.title, position: challenges.position }).from(challenges)).map((c) => [c.title.toLowerCase(), c.position]),
+    );
+    const isNew = (r: ChallengeInput) => !positions.has(r.title.toLowerCase());
+    const fresh = rows.filter(isNew);
     // Challenges already on the board keep everything except the hint, which follows the pack's latest wording.
-    for (const r of rows.filter((r) => existing.has(r.title.toLowerCase()))) {
+    for (const r of rows.filter((r) => !isNew(r))) {
       await tx.update(challenges).set({ hint: r.hint }).where(sql`lower(${challenges.title}) = ${r.title.toLowerCase()}`);
     }
     if (fresh.length) {
+      // New challenges that come before every existing pack challenge (like the warm-ups) go in front of them,
+      // so the board stays easiest first. Everything else is added at the end.
+      const firstOld = rows.findIndex((r) => !isNew(r));
+      const lead = firstOld > 0 ? rows.slice(0, firstOld) : [];
+      const tail = fresh.filter((r) => !lead.includes(r));
+      const before = lead.length ? Math.min(...rows.filter((r) => !isNew(r)).map((r) => positions.get(r.title.toLowerCase())!)) : 0;
       const [{ position }] = await tx.select({ position: nextPosition }).from(challenges);
-      await tx.insert(challenges).values(fresh.map((r, i) => ({ ...r, position: position + i })));
+      await tx.insert(challenges).values([
+        ...lead.map((r, i) => ({ ...r, position: before - lead.length + i })),
+        ...tail.map((r, i) => ({ ...r, position: position + i })),
+      ]);
     }
     return fresh.length;
   });

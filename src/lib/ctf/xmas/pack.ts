@@ -2,7 +2,11 @@ import "server-only";
 import type { ChallengeInput } from "../challenge-input";
 import { flagFor } from "./flags";
 import {
+  adventNumbers,
   cookieLedger,
+  letterInCode,
+  oddElf,
+  presentCount,
   jingleMorse,
   reindeerCipher,
   reindeerMaze,
@@ -14,9 +18,9 @@ import {
 } from "./puzzles";
 
 /**
- * The Christmas CTF: 25 challenges, 5 in each of Web, Crypto, Reverse, Coding and Forensics.
+ * The Christmas CTF: 35 challenges, 7 in each of Web, Crypto, Reverse, Coding and Forensics.
  * Everything runs in a browser (DevTools, the Console, CyberChef). No Linux or installs needed.
- * Each category goes 100 → 300, and the list is ordered easiest first across categories.
+ * Each category starts with two 50-point warm-ups, then goes 100 → 300. The list is ordered easiest first.
  * Flags and puzzle data come from the server secret, so this is built at import time, never stored in git.
  */
 const LAB = "/ctf-lab/xmas";
@@ -31,8 +35,120 @@ function entries(): Entry[] {
   const rsa = tinyRsa();
   const cookies = cookieLedger();
   const maze = reindeerMaze();
+  const letter = letterInCode();
+  const advent = adventNumbers();
+  const presents = presentCount();
+  const odd = oddElf();
 
   return [
+    // ---------- 50 (warm-ups) ----------
+    {
+      title: "Behind the Tinsel",
+      category: "Web",
+      points: 50,
+      url: `${LAB}/tinsel-source`,
+      description:
+        "Tinsel & Co. just launched their new toy shop website. The web-developer elf says it's finished and perfectly safe.\n\nWeb developers often leave notes for each other while they work. Did this one forget to clean up?",
+      hint: "What you see on screen isn't everything the server sent you.",
+      location: "HTML comment near the top of the page. Right-click > View Page Source.",
+      flag: flagFor("tinsel-source"),
+    },
+    {
+      title: "Sold Out!",
+      category: "Web",
+      points: 50,
+      url: `${LAB}/sold-out`,
+      description:
+        "The Golden Sleigh Bell is the hottest gift of the year, and of course it's sold out. The Buy button is greyed out.\n\nBut who decided it's sold out: the shop's server, or just the button?",
+      hint: "Right-click the grey button > Inspect. Buttons can be switched off with one word.",
+      location: "Button has the disabled attribute. Delete it in the Elements panel and click. The POST handler never checks stock.",
+      flag: flagFor("sold-out"),
+    },
+    {
+      title: "A Letter in Code",
+      category: "Crypto",
+      points: 50,
+      description: `An elf found this letter in Santa's mailbag. It's written in a strange alphabet of letters, numbers, + and /.\n\n${letter.cipher}`,
+      hint: "64 different symbols, and sometimes an = at the end. CyberChef knows it well.",
+      location: "Base64. Decodes to a letter to Santa with the flag in the PS.",
+      flag: letter.flag,
+    },
+    {
+      title: "Advent Numbers",
+      category: "Crypto",
+      points: 50,
+      description: `Behind each door of the club's advent calendar there's a number instead of a chocolate. Disappointing. Open them all in order:\n\n${advent.cipher}`,
+      hint: "Computers store every letter as a number. Try 75 and 72 first.",
+      location: "Decimal ASCII codes. CyberChef: From Decimal, or String.fromCharCode(...) in the Console.",
+      flag: advent.flag,
+    },
+    {
+      title: "Elf Login",
+      category: "Reverse",
+      points: 50,
+      url: `${LAB}/elf-login`,
+      description:
+        "The workshop's staff page wants a password. The elves split it into pieces so \"nobody could ever read it\".\n\nThe password is the flag.",
+      hint: "The password is checked in your browser. Where does your browser keep the code it runs?",
+      location: "Script builds PASSWORD from pieces a+b+c+d. View source, or type PASSWORD in the Console.",
+      flag: flagFor("elf-login"),
+    },
+    {
+      title: "Candy Cane Clicker",
+      category: "Reverse",
+      points: 50,
+      url: `${LAB}/candy-canes`,
+      description:
+        "The sweet shop gives a golden prize to anyone who collects 10,000 candy canes. Each click picks one.\n\nYou could click 10,000 times. Or you could be a little bit clever.",
+      hint: "The counter is just a variable in the page's code, and the Console can change variables.",
+      location: "In the Console: canes = 9999, then click once. Or call givePrize().",
+      flag: flagFor("candy-canes"),
+    },
+    {
+      title: "Count the Presents",
+      category: "Coding",
+      points: 50,
+      url: `${LAB}/present-count`,
+      description:
+        "Santa's sack is packed with stockings, cookies, trees, bells and presents. Santa needs to know exactly how many 🎁 presents are in there.\n\nThe flag is KH{present_count_NUMBER}, for example KH{present_count_42}.",
+      hint: "Counting 1,200 emoji by eye will take a while. Ctrl+F shows a count, and so can one line of code.",
+      location: `Count 🎁 in the text: text.split("🎁").length - 1. Answer: ${presents.flag}`,
+      flag: presents.flag,
+    },
+    {
+      title: "Odd Elf Out",
+      category: "Coding",
+      points: 50,
+      url: `${LAB}/odd-elf`,
+      description:
+        "Every elf scans their badge twice a day: once in, once out. Last night one elf scanned in and never scanned out. They're still in the workshop!\n\nFind the badge number that appears only once. The flag is KH{odd_elf_NUMBER}, for example KH{odd_elf_1234}.",
+      hint: "Count how many times each badge appears.",
+      location: `Badge that appears once. Answer: ${odd.flag}`,
+      flag: odd.flag,
+    },
+    {
+      title: "Elf Selfie",
+      category: "Forensics",
+      points: 50,
+      url: `${LAB}/elf-selfie`,
+      description:
+        "Pip the Elf posted a selfie with their new snowman and said the secret code is \"in the photo\". You've zoomed in on every pixel and can't find it.\n\nPhoto files hold more than just the picture.",
+      hint: "Look for the photo's details, not its pixels. A metadata (EXIF) viewer, or even a text editor, can help.",
+      location: 'PNG tEXt chunk "Comment". Any metadata viewer, or open the file in a text editor and search for KH.',
+      flag: flagFor("elf-selfie"),
+    },
+    {
+      title: "Who Opened the Vault?",
+      category: "Forensics",
+      points: 50,
+      url: `${LAB}/workshop-logs`,
+      description:
+        "Last night someone got into the toy vault. The workshop door keeps a log of every visit.\n\nWe have a suspect in mind. Find their visits, work out which one got in, and read what they left behind.",
+      hint: "Search the log for the usual green suspect. Some characters in web addresses get written as %XX.",
+      location: "Search grinch; the 200 response has note=KH%7B...%7D. URL-decode it (decodeURIComponent or CyberChef URL Decode).",
+      flag: flagFor("workshop-logs"),
+    },
+
     // ---------- 100 ----------
     {
       title: "Naughty or Nice?",
@@ -309,7 +425,7 @@ function entries(): Entry[] {
   ];
 }
 
-/** The 25 challenges ready to insert, in board order. */
+/** The 35 challenges ready to insert, in board order. */
 export function christmasPack(published: boolean): ChallengeInput[] {
   return entries().map((e) => ({ ...e, url: e.url ?? "", published, event: true }));
 }

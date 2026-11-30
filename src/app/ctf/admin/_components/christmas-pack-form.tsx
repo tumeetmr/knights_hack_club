@@ -6,7 +6,7 @@ import type { FormState } from "@/lib/form";
 import { FormMessage } from "@/components/form-ui";
 import { btnPrimary } from "./styles";
 
-/** One click to add the 25 Christmas challenges, with flags made on the server. */
+/** One click to add the 35 Christmas challenges, with flags made on the server. */
 export function ChristmasPackForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(addChristmasPackAction, {});
   return (

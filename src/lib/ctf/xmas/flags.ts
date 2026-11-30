@@ -7,6 +7,15 @@ import { xmasFlag } from "./secret";
  * The coding challenges whose answer is computed from their data (cookie total, maze) live in puzzles.ts.
  */
 export const XMAS_FLAGS = {
+  // Warm-ups (50 points). Coding warm-ups (present count, odd elf) compute their flag in puzzles.ts.
+  "tinsel-source": "view_source_is_a_superpower",
+  "sold-out": "disabled_is_just_a_suggestion",
+  "santa-letter": "base64_is_not_encryption",
+  "advent-numbers": "letters_are_numbers",
+  "elf-login": "passwords_in_js_are_public",
+  "candy-canes": "the_console_is_your_sleigh",
+  "elf-selfie": "photos_remember_more",
+  "workshop-logs": "logs_catch_grinches",
   // Web
   "naughty-or-nice": "hidden_fields_arent_hidden",
   "elf-door": "headers_open_doors",

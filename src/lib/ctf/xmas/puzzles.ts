@@ -455,6 +455,12 @@ export function snowflakePng() {
     for (let b = 7; b >= 0; b--, bit++) px[bit * 3] = (px[bit * 3] & 0xfe) | ((byte >> b) & 1);
   }
 
+  return pngFile(W, H, px);
+}
+
+
+/** Encodes raw RGB pixels as a PNG. `text` adds tEXt metadata chunks (keyword, value), stored uncompressed. */
+function pngFile(W: number, H: number, px: Buffer, text: [string, string][] = []) {
   const raw = Buffer.alloc((W * 3 + 1) * H);
   for (let y = 0; y < H; y++) px.copy(raw, y * (W * 3 + 1) + 1, y * W * 3, (y + 1) * W * 3);
   const chunk = (type: string, data: Buffer) => {
@@ -473,8 +479,104 @@ export function snowflakePng() {
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk("IHDR", ihdr),
+    ...text.map(([k, v]) => chunk("tEXt", Buffer.from(`${k}\0${v}`, "latin1"))),
     chunk("IDAT", deflateSync(raw)),
     chunk("IEND", Buffer.alloc(0)),
   ]);
 }
 
+// --- Warm-ups (50 points each) ----------------------------------------------------------------------
+
+/** A letter to Santa, Base64-encoded. */
+export function letterInCode() {
+  const flag = flagFor("santa-letter");
+  const letter = `Dear Santa,\n\nI have been very good this year. I fed the reindeer and only ate SOME of the cookies.\nPlease bring me a laptop so I can learn to code.\n\nPS: the elves asked me to pass on this secret code: ${flag}\n\nLove, Pip`;
+  return { flag, cipher: Buffer.from(letter).toString("base64") };
+}
+
+/** The flag as decimal character codes, one per advent-calendar door. */
+export function adventNumbers() {
+  const flag = flagFor("advent-numbers");
+  return { flag, cipher: [...flag].map((c) => c.charCodeAt(0)).join(" ") };
+}
+
+const GIFTS = ["🎄", "⭐", "🔔", "🧦", "🍪", "⛄", "🦌", "🕯️"];
+
+/** A wall of Christmas emoji. Count the presents. */
+export function presentCount() {
+  const r = rng("present-count");
+  let count = 0;
+  const rows: string[] = [];
+  for (let y = 0; y < 40; y++) {
+    let row = "";
+    for (let x = 0; x < 30; x++) {
+      if (r() < 0.18) {
+        count++;
+        row += "🎁";
+      } else row += pick(r, GIFTS);
+    }
+    rows.push(row);
+  }
+  return { flag: `KH{present_count_${count}}`, text: `SANTA'S SACK (top view)\n=======================\n${rows.join("\n")}\n` };
+}
+
+/** Every elf badge clocks in twice (in and out) except one elf who never clocked out. */
+export function oddElf() {
+  const r = rng("odd-elf");
+  const ids = new Set<number>();
+  while (ids.size < 200) ids.add(randInt(r, 1000, 9999));
+  const list = [...ids];
+  const odd = list[randInt(r, 0, list.length - 1)];
+  const badges = shuffle(r, list.flatMap((id) => (id === odd ? [id] : [id, id])));
+  return { flag: `KH{odd_elf_${odd}}`, text: `WORKSHOP TIME CLOCK - badge scans, Dec 23\n=========================================\n${badges.map((b) => `ELF-${b}`).join("\n")}\n` };
+}
+
+/** A photo of a snowman. The flag is in its metadata (a PNG tEXt chunk), not in the pixels. */
+export function elfSelfiePng() {
+  const W = 240, H = 240;
+  const px = Buffer.alloc(W * H * 3);
+  const set = (x: number, y: number, c: [number, number, number]) => {
+    if (x >= 0 && y >= 0 && x < W && y < H) px.set(c, (y * W + x) * 3);
+  };
+  const circle = (cx: number, cy: number, rad: number, c: [number, number, number]) => {
+    for (let y = cy - rad; y <= cy + rad; y++) for (let x = cx - rad; x <= cx + rad; x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= rad * rad) set(x, y, c);
+  };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) set(x, y, y > 190 ? [240, 245, 250] : [30 + (y >> 3), 60 + (y >> 2), 120 + (y >> 2)]);
+  circle(120, 165, 45, [250, 250, 252]);
+  circle(120, 95, 32, [250, 250, 252]);
+  circle(110, 88, 4, [20, 20, 20]);
+  circle(130, 88, 4, [20, 20, 20]);
+  for (let x = 0; x < 16; x++) for (let y = -2; y <= 2; y++) set(121 + x, 98 + y, [245, 130, 32]);
+  for (let x = 85; x <= 155; x++) for (let y = 118; y <= 126; y++) set(x, y, [200, 30, 40]);
+  return pngFile(W, H, px, [
+    ["Title", "Me and my snowman"],
+    ["Author", "Pip the Elf"],
+    ["Software", "SnowCam 2.0"],
+    ["Comment", `Secret code for my friends: ${flagFor("elf-selfie")}`],
+  ]);
+}
+
+/** The workshop door's access log. The Grinch's one successful visit has the flag in its URL, URL-encoded. */
+export function workshopLogs() {
+  const r = rng("workshop-logs");
+  const users = ["buddy", "jingle", "pepper", "sparkle", "twinkle", "holly", "tinsel", "cocoa", "pip", "ginger"];
+  const paths = ["/toys/list", "/toys/paint", "/sleigh/status", "/reindeer/feed", "/cocoa/refill", "/wrapping/paper", "/list/check", "/mail/sort"];
+  const flagParam = encodeURIComponent(flagFor("workshop-logs"));
+  const lines: string[] = [];
+  let sec = 18 * 3600;
+  const grinchAt = new Set([randInt(r, 400, 430), randInt(r, 431, 460), randInt(r, 461, 490)]);
+  const grinchLast = Math.max(...grinchAt);
+  for (let i = 0; i < 700; i++) {
+    sec += randInt(r, 10, 110);
+    const t = `2026-12-${23 + Math.floor(sec / 86400)} ${pad(Math.floor(sec / 3600) % 24)}:${pad(Math.floor(sec / 60) % 60)}:${pad(sec % 60)}`;
+    const ip = `10.24.${randInt(r, 0, 9)}.${randInt(r, 2, 250)}`;
+    if (grinchAt.has(i)) {
+      const ok = i === grinchLast;
+      const path = ok ? `/vault/open?pin=1225&note=${flagParam}` : `/vault/open?pin=${pad(randInt(r, 0, 99))}${pad(randInt(r, 0, 99))}`;
+      lines.push(`${t}  203.0.113.66  user=grinch  GET ${path}  ${ok ? 200 : 403}`);
+    } else {
+      lines.push(`${t}  ${ip}  user=${pick(r, users)}  GET ${pick(r, paths)}  ${r() < 0.04 ? 404 : 200}`);
+    }
+  }
+  return `# Santa's Workshop - front door access log\n# time  ip  user  request  status\n${lines.join("\n")}\n`;
+}
