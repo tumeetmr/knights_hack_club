@@ -78,6 +78,7 @@ export async function getPublicChallenge(id: number, eventOnly = false) {
       description: challenges.description,
       hint: challenges.hint,
       url: challenges.url,
+      event: challenges.event,
       points: challengeValue,
       basePoints: challenges.points,
     })

@@ -7,8 +7,9 @@ import { challenges, solves } from "@/db/schema";
 import { requireStudent } from "@/lib/auth/session";
 import { toId } from "@/lib/form";
 import { tooMany } from "@/lib/rate-limit";
-import { boardMode } from "./contest";
+import { boardMode, isLockedForPlayers } from "./contest";
 import { getContest } from "./queries";
+import { isAdmin } from "./session";
 import { challengeValue } from "./scoring";
 
 export type SubmitState = {
@@ -32,18 +33,22 @@ export async function submitFlagAction(_prev: SubmitState, fd: FormData): Promis
   if (tooMany(`flag:${player.id}`, 20, 60_000)) {
     return { id, error: "Slow down. Wait a minute before trying again." };
   }
-  const contest = await getContest();
+  const [contest, admin] = await Promise.all([getContest(), isAdmin()]);
   const mode = boardMode(contest);
-  if (mode === "countdown") return { id, error: "The event hasn't started yet." };
-  if (mode === "paused") return { id, error: "The CTF isn't accepting flags right now." };
+  // Admins can test flags at any time (see adminBoardMode); everyone else follows the schedule.
+  if (!admin && mode === "countdown") return { id, error: "The event hasn't started yet." };
+  if (!admin && mode === "paused") return { id, error: "The CTF isn't accepting flags right now." };
 
   const db = await getDb();
   const [challenge] = await db
     .select()
     .from(challenges)
     // While the event runs, only its challenges take flags.
-    .where(and(eq(challenges.id, id), eq(challenges.published, true), mode === "event" ? eq(challenges.event, true) : undefined));
+    .where(and(eq(challenges.id, id), eq(challenges.published, true), !admin && mode === "event" ? eq(challenges.event, true) : undefined));
   if (!challenge) return { id, error: "That challenge isn't available." };
+  // A solve players couldn't make right now is only an admin test: check it, but don't record it,
+  // because every recorded solve lowers the challenge's value for everyone.
+  const preview = isLockedForPlayers(mode) || (mode === "event" && !challenge.event);
 
   if (guess !== challenge.flag) {
     // Beginners often paste only the inside of the braces or change the capitals; say so.
@@ -55,6 +60,7 @@ export async function submitFlagAction(_prev: SubmitState, fd: FormData): Promis
     }
     return { id, error: "Not quite. Check the flag and try again." };
   }
+  if (preview) return { id, ok: "Correct! (Admin preview: not recorded.)" };
 
   const [row] = await db
     .insert(solves)

@@ -1,8 +1,9 @@
 import type { CSSProperties } from "react";
 import { redirect } from "next/navigation";
-import { boardMode, contestStatus, eventWindow, formatContestTime, hasEvent } from "@/lib/ctf/contest";
+import { adminBoardMode, boardMode, contestStatus, eventWindow, formatContestTime, hasEvent, isLockedForPlayers } from "@/lib/ctf/contest";
 import { registerHref } from "@/lib/auth/next";
 import { getStudent } from "@/lib/auth/session";
+import { isAdmin } from "@/lib/ctf/session";
 import { getContest, getPlayerStanding, listPlayerSolves, listPublicChallenges } from "@/lib/ctf/queries";
 import { MIN_PERCENT } from "@/lib/ctf/scoring";
 import { AutoRefresh } from "./_components/auto-refresh";
@@ -21,9 +22,12 @@ export default async function ChallengesPage() {
   const player = await getStudent();
   if (!player) redirect(registerHref("/ctf"));
 
-  const contest = await getContest();
+  const [contest, admin] = await Promise.all([getContest(), isAdmin()]);
   // During the event only its challenges show, and your score and rank are the event's.
-  const mode = boardMode(contest);
+  // Admins are never locked out: during a countdown or while closed they get a preview of the board.
+  const playerMode = boardMode(contest);
+  const preview = admin && isLockedForPlayers(playerMode);
+  const mode = preview ? adminBoardMode(contest) : playerMode;
   const during = mode === "event";
   // From the countdown on, the stats are about the event (0 to start with), not the regular CTF.
   const eventStats = during || mode === "countdown";
@@ -34,7 +38,11 @@ export default async function ChallengesPage() {
   ]);
 
   const eventOver = hasEvent(contest) && contestStatus(contest) === "ended";
-  const [chipLabel, chipClass] = mode === "open" && eventOver ? (["Event over", "bg-white text-ink"] as const) : modeChip[mode];
+  const [chipLabel, chipClass] = preview
+    ? (["Admin preview", "bg-amber-300 text-ink"] as const)
+    : mode === "open" && eventOver
+      ? (["Event over", "bg-white text-ink"] as const)
+      : modeChip[mode];
   const open = mode === "open" || mode === "event";
 
   const solvedIds = new Set(mine.map((s) => s.challengeId));
@@ -96,6 +104,13 @@ export default async function ChallengesPage() {
           {open ? (
             list.length ? (
               <>
+                {preview && (
+                  <p role="status" className="mb-6 rounded-2xl bg-amber-100 px-5 py-4 text-ink ring-1 ring-amber-300">
+                    <strong>Admin preview.</strong>{" "}
+                    {playerMode === "countdown" ? "The event hasn't started, so players still see the countdown." : "The CTF is closed, so players can't see this."}{" "}
+                    Flags you submit here are checked but not recorded, so scores and points aren&apos;t affected.
+                  </p>
+                )}
                 <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
                   <h2 className="headline text-5xl sm:text-6xl">
                     Challenges <span aria-hidden>🎁</span>

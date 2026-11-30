@@ -14,6 +14,24 @@ export function xmasPage(title: string, body: string, init: ResponseInit = {}) {
   );
 }
 
+/**
+ * A standalone page with its own look, for web challenges that pretend to be a real website.
+ * `head` is extra markup for <head> (fonts, favicons); `css` is the whole stylesheet for that site.
+ */
+export function sitePage(opts: { title: string; css: string; body: string; head?: string; bodyClass?: string }, init: ResponseInit = {}) {
+  return new NextResponse(
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${opts.title}</title>${opts.head ?? ""}<style>${opts.css}</style></head><body${opts.bodyClass ? ` class="${opts.bodyClass}"` : ""}>${opts.body}</body></html>`,
+    {
+      ...init,
+      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", ...init.headers },
+    },
+  );
+}
+
+/** An emoji favicon, so each fake site gets its own tab icon. */
+export const emojiIcon = (emoji: string) =>
+  `<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>${emoji}</text></svg>">`;
+
 export const json = (data: unknown, status = 200, headers: HeadersInit = {}) =>
   new NextResponse(JSON.stringify(data, null, 2), {
     status,

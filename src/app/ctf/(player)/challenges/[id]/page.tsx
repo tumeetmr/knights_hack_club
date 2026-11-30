@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
-import { boardMode } from "@/lib/ctf/contest";
+import { boardMode, isLockedForPlayers } from "@/lib/ctf/contest";
+import { isAdmin } from "@/lib/ctf/session";
 import { toId } from "@/lib/form";
 import { TIME_ZONE } from "@/lib/time-zone";
 import { registerHref } from "@/lib/auth/next";
@@ -28,16 +29,20 @@ export default async function ChallengePage({ params }: PageProps<"/ctf/challeng
   const id = toId(rawId);
   if (!id) notFound();
 
-  const contest = await getContest();
+  const [contest, admin] = await Promise.all([getContest(), isAdmin()]);
   // Same rule as the challenge list: nothing during a countdown or while closed, only event challenges during the event.
+  // Admins can open any published challenge at any time.
   const mode = boardMode(contest);
-  if (mode === "countdown" || mode === "paused") redirect("/ctf");
+  if (!admin && isLockedForPlayers(mode)) redirect("/ctf");
+  const eventOnly = !admin && mode === "event";
 
-  const [challenge, solvers] = await Promise.all([getPublicChallenge(id, mode === "event"), listSolvers(id)]);
+  const [challenge, solvers] = await Promise.all([getPublicChallenge(id, eventOnly), listSolvers(id)]);
   if (!challenge) {
-    if (mode === "event") redirect("/ctf");
+    if (eventOnly) redirect("/ctf");
     notFound();
   }
+  // Players can't see it right now, so this is an admin preview and flags aren't recorded.
+  const preview = isLockedForPlayers(mode) || (mode === "event" && !challenge.event);
 
   const solved = solvers.some((s) => s.playerId === player.id);
   const external = challenge.url.startsWith("http");
@@ -90,6 +95,12 @@ export default async function ChallengePage({ params }: PageProps<"/ctf/challeng
       <section className="rounded-[2rem] bg-paper lg:rounded-[2.5rem]">
         <div className="mx-auto grid max-w-7xl gap-8 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[1fr_22rem]">
           <div className="grid content-start gap-10">
+            {preview && (
+              <p role="status" className="max-w-3xl rounded-2xl bg-amber-100 px-5 py-4 text-ink ring-1 ring-amber-300">
+                <strong>Admin preview.</strong> Players can&apos;t open this challenge right now. Flags you submit are checked
+                but not recorded, so scores and points aren&apos;t affected.
+              </p>
+            )}
             <details className="group max-w-3xl rounded-2xl bg-knight-50 ring-1 ring-ink/10">
               <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-bold text-ink [&::-webkit-details-marker]:hidden">
                 <span>

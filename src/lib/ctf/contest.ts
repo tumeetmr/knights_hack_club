@@ -43,6 +43,18 @@ export function boardMode(c: Schedule, now = new Date()): BoardMode {
   return "open";
 }
 
+/**
+ * What an admin sees: never locked out. During a countdown they preview the event board, and while the
+ * CTF is paused they see whatever would be open without the off switch.
+ */
+export function adminBoardMode(c: Schedule, now = new Date()): "open" | "event" {
+  const mode = boardMode({ ...c, paused: false }, now);
+  return mode === "countdown" ? "event" : mode === "paused" ? "open" : mode;
+}
+
+/** True when players are locked out right now (countdown or paused), so an admin would only be previewing. */
+export const isLockedForPlayers = (mode: BoardMode) => mode === "countdown" || mode === "paused";
+
 const partsIn = (date: Date) => {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: TIME_ZONE,
