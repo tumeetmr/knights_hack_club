@@ -10,7 +10,7 @@ export function Hint({ text }: { text: string }) {
     if (shown) box.current?.focus();
   }, [shown]);
   return shown ? (
-    <p ref={box} tabIndex={-1} className="max-w-xl outline-none rounded-2xl bg-knight-50 px-4 py-3.5 text-base leading-relaxed text-ink/85 ring-1 ring-knight-500/30">
+    <p ref={box} tabIndex={-1} className="max-w-xl outline-none rounded-2xl bg-knight-50 px-4 py-3.5 text-base leading-relaxed whitespace-pre-line text-ink/85 ring-1 ring-knight-500/30">
       <span className="block font-mono text-xs font-bold uppercase tracking-wider text-knight-600"><span aria-hidden>🎁 </span>Hint</span>
       {text}
     </p>
