@@ -1,8 +1,11 @@
 import "server-only";
-import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, lt, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { challenges, contest, players, solves } from "@/db/schema";
-import { challengeValue } from "./scoring";
+import { challengeValue, eventChallengeValue } from "./scoring";
+
+/** The event window, when a query should count only the event (see contest.eventWindow). */
+export type EventWindow = { start: Date; end: Date };
 
 export async function getContest() {
   const db = await getDb();
@@ -29,6 +32,7 @@ export async function listChallengesWithSolves() {
       value: challengeValue,
       location: challenges.location,
       published: challenges.published,
+      event: challenges.event,
       solveCount,
     })
     .from(challenges)
@@ -43,8 +47,11 @@ export async function getChallenge(id: number) {
 
 // --- Player side -----------------------------------------------------------
 
-/** Published challenge list for the board: no flag, description or admin notes. `points` is the current value. */
-export async function listPublicChallenges() {
+/**
+ * Published challenge list for the board: no flag, description or admin notes. `points` is the current value.
+ * `eventOnly` while the event runs, so the regular challenges step aside.
+ */
+export async function listPublicChallenges(eventOnly = false) {
   const db = await getDb();
   return db
     .select({
@@ -56,12 +63,12 @@ export async function listPublicChallenges() {
       solveCount,
     })
     .from(challenges)
-    .where(eq(challenges.published, true))
+    .where(and(eq(challenges.published, true), eventOnly ? eq(challenges.event, true) : undefined))
     .orderBy(asc(challenges.position), asc(challenges.id));
 }
 
 /** One published challenge for its detail page, without flag or admin notes. `points` is the current value. */
-export async function getPublicChallenge(id: number) {
+export async function getPublicChallenge(id: number, eventOnly = false) {
   const db = await getDb();
   const [row] = await db
     .select({
@@ -75,7 +82,7 @@ export async function getPublicChallenge(id: number) {
       basePoints: challenges.points,
     })
     .from(challenges)
-    .where(and(eq(challenges.id, id), eq(challenges.published, true)));
+    .where(and(eq(challenges.id, id), eq(challenges.published, true), eventOnly ? eq(challenges.event, true) : undefined));
   return row;
 }
 
@@ -126,10 +133,14 @@ export type LeaderboardRow = {
   lastSolveAt: Date;
 };
 
-/** Ranked by current score, then by who reached it first. Players with no solves, and admins, are left off. */
-export async function getLeaderboard(limit = 100): Promise<LeaderboardRow[]> {
+/**
+ * Ranked by score, then by who reached it first. Players with no solves, and admins, are left off.
+ * With an event window: only event challenges solved during the event, valued by event solves only,
+ * so the event's results never change afterwards. Without one: everything, all time.
+ */
+export async function getLeaderboard(limit = 100, event?: EventWindow | null): Promise<LeaderboardRow[]> {
   const db = await getDb();
-  const score = sql<number>`sum(${challengeValue})::int`;
+  const score = sql<number>`sum(${event ? eventChallengeValue(event) : challengeValue})::int`;
   const last = sql<Date>`max(${solves.solvedAt})`.mapWith((v) => new Date(v));
   return db
     .select({
@@ -142,32 +153,43 @@ export async function getLeaderboard(limit = 100): Promise<LeaderboardRow[]> {
     .from(solves)
     .innerJoin(players, eq(players.id, solves.playerId))
     .innerJoin(challenges, eq(challenges.id, solves.challengeId))
-    .where(eq(players.isAdmin, false))
+    .where(and(eq(players.isAdmin, false), event ? inEvent(event) : undefined))
     .groupBy(players.id, players.name)
     .orderBy(desc(score), asc(last), asc(players.id))
     .limit(limit);
 }
 
-/** 1-based leaderboard position (same ordering as getLeaderboard), or null with no solves. */
-export async function getPlayerRank(playerId: number): Promise<number | null> {
+const inEvent = (w: EventWindow) =>
+  and(eq(challenges.event, true), gte(solves.solvedAt, w.start), lt(solves.solvedAt, w.end));
+
+/** A player's score and 1-based place among non-admins (same ordering as getLeaderboard), or null with no solves. */
+export async function getPlayerStanding(playerId: number, event?: EventWindow | null): Promise<{ rank: number; score: number } | null> {
   const db = await getDb();
-  const rows = await db.execute<{ rank: number }>(sql`
+  const value = event ? eventChallengeValue(event) : challengeValue;
+  const filter = event ? sql`and ${inEvent(event)}` : sql``;
+  const rows = await db.execute<{ rank: number; score: number }>(sql`
     with t as (
-      select ${solves.playerId} as player_id, sum(${challengeValue}) as score, max(${solves.solvedAt}) as last
+      select ${solves.playerId} as player_id, sum(${value}) as score, max(${solves.solvedAt}) as last
       from ${solves}
       join ${challenges} on ${challenges.id} = ${solves.challengeId}
       join ${players} on ${players.id} = ${solves.playerId}
-      where ${players.isAdmin} = false
+      -- Admins are left off the boards, but still see their own score (ranked against the players).
+      where (${players.isAdmin} = false or ${players.id} = ${playerId}) ${filter}
       group by ${solves.playerId}
     )
-    select (
+    select me.score::int as score, (
       select count(*)::int from t o
       where o.score > me.score
          or (o.score = me.score and (o.last < me.last or (o.last = me.last and o.player_id < me.player_id)))
     ) + 1 as rank
     from t me where me.player_id = ${playerId}
   `);
-  return rows[0]?.rank ?? null;
+  return rows[0] ? { rank: Number(rows[0].rank), score: Number(rows[0].score) } : null;
+}
+
+/** All-time leaderboard position, or null with no solves. */
+export async function getPlayerRank(playerId: number): Promise<number | null> {
+  return (await getPlayerStanding(playerId))?.rank ?? null;
 }
 
 export async function countPlayers() {

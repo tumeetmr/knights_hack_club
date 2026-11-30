@@ -18,6 +18,7 @@ type Initial = {
   location?: string;
   flag?: string;
   published?: boolean;
+  event?: boolean;
 };
 
 const POINT_PRESETS = [50, 100, 200, 300, 500];
@@ -200,6 +201,20 @@ export function ChallengeForm({
           <span>
             <span className="block font-medium">Published</span>
             <span className="block text-sm text-ink/60">Players can see it on the board. Leave unticked to keep it as a hidden draft.</span>
+          </span>
+        </label>
+        <label className="mt-3 flex min-h-12 items-center gap-3 rounded-xl bg-mist px-4 py-3 ring-1 ring-ink/10">
+          <input
+            type="checkbox"
+            name="event"
+            defaultChecked={v ? v.event === "on" : (initial.event ?? false)}
+            className="size-5 accent-knight-600"
+          />
+          <span>
+            <span className="block font-medium">Event challenge</span>
+            <span className="block text-sm text-ink/60">
+              Only shows during the scheduled event (dates in Settings), then joins the main CTF when the event ends.
+            </span>
           </span>
         </label>
       </Section>

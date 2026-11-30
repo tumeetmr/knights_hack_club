@@ -1,0 +1,1 @@
+ALTER TABLE "challenges" ADD COLUMN "event" boolean DEFAULT false NOT NULL;

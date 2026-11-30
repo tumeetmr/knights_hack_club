@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { toggleContestPausedAction } from "@/lib/ctf/actions";
-import { contestStatus } from "@/lib/ctf/contest";
 import {
   countPlayers,
   countSolves,
@@ -28,13 +27,12 @@ export default async function AdminOverview() {
     getLeaderboard(5),
   ]);
 
-  const status = contestStatus(contest);
-  const info = describeStatus(status, contest);
+  const info = describeStatus(contest);
   const published = list.filter((c) => c.published);
 
   return (
     <AdminShell>
-      {status === "live" && <AutoRefresh every={30_000} />}
+      {info.live && <AutoRefresh every={30_000} />}
       <PageHeader
         title="Overview"
         description="How the CTF is doing right now."
@@ -51,7 +49,7 @@ export default async function AdminOverview() {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
             <span className={`rounded-full px-3 py-1 font-mono text-xs font-bold uppercase tracking-wider ring-1 ${info.badge}`}>
-              {status === "live" && <span className="mr-1.5 inline-block size-1.5 animate-pulse rounded-full bg-green-600 align-middle" aria-hidden />}
+              {info.live && <span className="mr-1.5 inline-block size-1.5 animate-pulse rounded-full bg-green-600 align-middle" aria-hidden />}
               {info.label}
             </span>
             <h2 className="text-xl font-bold tracking-tight">{contest.title}</h2>
@@ -59,15 +57,13 @@ export default async function AdminOverview() {
           <p className="mt-2 text-ink/70">{info.text}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {status !== "ended" && (
-            <form action={toggleContestPausedAction}>
-              <button type="submit" className={contest.paused ? btnPrimary : btnDanger}>
-                {contest.paused ? "Reopen the CTF" : "Close the CTF now"}
-              </button>
-            </form>
-          )}
+          <form action={toggleContestPausedAction}>
+            <button type="submit" className={contest.paused ? btnPrimary : btnDanger}>
+              {contest.paused ? "Reopen the CTF" : "Close the CTF now"}
+            </button>
+          </form>
           <Link href="/ctf/admin/settings" className={btnGhost}>
-            {status === "ended" ? "Extend in settings" : "Change dates"}
+            Event settings
           </Link>
         </div>
       </section>

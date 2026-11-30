@@ -258,7 +258,47 @@ body {
   display: none;
 }
 
+/* Seasonal CTF skin: Santa red accents on a deep pine green. Remove the class in
+   src/app/ctf/(player)/layout.tsx to go back to the regular look. */
+.christmas {
+  --color-ink: #0b1f17;
+  --color-paper: #fffdf8;
+  --color-mist: #f1f5ef;
+  --color-knight-50: #fef2f2;
+  --color-knight-300: #fca5a5;
+  --color-knight-400: #f87171;
+  --color-knight-500: #dc2626;
+  --color-knight-600: #b91c1c;
+  --color-knight-900: #450a0a;
+  --glow: rgb(220 38 38 / 0.4);
+  background: #07140f;
+  color: var(--color-ink);
+}
+
+.glow-green {
+  --glow: rgb(34 197 94 / 0.3);
+}
+
+@keyframes snowfall {
+  from {
+    transform: translate(0, -2rem) rotate(0deg);
+  }
+  to {
+    transform: translate(var(--drift, 30px), 110%) rotate(360deg);
+  }
+}
+
+.snowflake {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  color: white;
+  animation: snowfall var(--t, 12s) linear infinite;
+  animation-delay: var(--d, 0ms);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .snowflake,
   .caret::after,
   .headline-load .word,
   .rise,

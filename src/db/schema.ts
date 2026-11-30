@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, boolean, check, index, integer, jsonb, pgTable, serial, smallint, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
-/** One row (id = 1) holding the contest window and kill switch. */
+/** One row (id = 1): the scheduled event (name + window) and the CTF-wide kill switch. */
 export const contest = pgTable(
   "contest",
   {
@@ -29,6 +29,8 @@ export const challenges = pgTable(
     /** Admin-only note: where the flag is hidden on the site. */
     location: text("location").notNull().default(""),
     published: boolean("published").notNull().default(false),
+    /** Part of the scheduled event (see lib/ctf/contest boardMode). Joins the main pool once the event ends. */
+    event: boolean("event").notNull().default(false),
     position: integer("position").notNull().default(0),
   },
   (t) => [check("challenges_points_positive", sql`${t.points} > 0`)],

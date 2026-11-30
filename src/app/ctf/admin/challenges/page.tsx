@@ -96,6 +96,7 @@ export default async function ChallengesAdminPage({ searchParams }: PageProps<"/
                       </Link>
                       <p className="truncate text-sm text-ink/55">
                         <span className="font-mono text-xs uppercase tracking-wider text-knight-600">{c.category}</span>
+                        {c.event && <span className="ml-2 rounded-full bg-knight-50 px-2 py-0.5 font-mono text-[0.625rem] font-bold uppercase tracking-wider text-knight-600 ring-1 ring-knight-500/30">Event</span>}
                         {c.location && <> · 📍 {c.location}</>}
                       </p>
                       {/* Phones get the numbers here instead of in columns. */}

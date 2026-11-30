@@ -23,20 +23,20 @@ export function ContestForm({
   return (
     <form action={action} className="grid gap-4">
       <div>
-        <label htmlFor="title" className={label}>Contest name</label>
+        <label htmlFor="title" className={label}>Event name</label>
         <input id="title" name="title" defaultValue={v?.title ?? title} maxLength={80} className={input} />
-        <p className="mt-1.5 text-sm text-ink/60">The big heading players see on the challenge board.</p>
+        <p className="mt-1.5 text-sm text-ink/60">The big heading players see on the challenge board, like &quot;Christmas CTF&quot;.</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="start" className={label}>Opens (Niagara time)</label>
+          <label htmlFor="start" className={label}>Event starts (Niagara time)</label>
           <input id="start" name="start" type="datetime-local" defaultValue={v?.start ?? start} className={input} />
-          <p className="mt-1.5 text-sm text-ink/60">Leave blank to open right away. Before this, players see a countdown.</p>
+          <p className="mt-1.5 text-sm text-ink/60">Before this, every challenge is hidden and players see a countdown.</p>
         </div>
         <div>
-          <label htmlFor="end" className={label}>Closes (Niagara time)</label>
+          <label htmlFor="end" className={label}>Event ends (Niagara time)</label>
           <input id="end" name="end" type="datetime-local" defaultValue={v?.end ?? end} className={input} />
-          <p className="mt-1.5 text-sm text-ink/60">Leave blank to keep it open. After this, flags stop counting.</p>
+          <p className="mt-1.5 text-sm text-ink/60">After this, every challenge comes back. Leave both dates blank for no event.</p>
         </div>
       </div>
       <label className="flex min-h-12 items-center gap-3 rounded-xl bg-mist px-4 py-3 ring-1 ring-ink/10">

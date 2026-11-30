@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import type { ContestStatus } from "@/lib/ctf/contest";
+import type { BoardData } from "@/lib/ctf/board";
+import { SnowSky } from "../_components/snow-sky";
 
-export type Row = { playerId: number; name: string; score: number; solved: number };
-export type Board = { status: ContestStatus; registered: number; rows: Row[] };
+export type Board = BoardData;
+export type Row = Board["rows"][number];
 
 const medal = ["bg-[#f5c542] text-ink", "bg-[#cfd6df] text-ink", "bg-[#d99a63] text-ink"];
 
@@ -17,6 +18,7 @@ function useLiveBoard(initial: Board) {
   const [board, setBoard] = useState(initial);
   const [offline, setOffline] = useState(false);
   const status = board.status;
+  const kind = initial.kind;
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -29,7 +31,7 @@ function useLiveBoard(initial: Board) {
         ctrl?.abort();
         ctrl = new AbortController();
         try {
-          const res = await fetch("/ctf/scores", { cache: "no-store", signal: ctrl.signal });
+          const res = await fetch(`/ctf/scores?board=${kind}`, { cache: "no-store", signal: ctrl.signal });
           if (!res.ok) throw new Error(String(res.status));
           setBoard(await res.json());
           setOffline(false);
@@ -52,7 +54,7 @@ function useLiveBoard(initial: Board) {
       ctrl?.abort();
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [status]);
+  }, [status, kind]);
 
   return { board, offline };
 }
@@ -111,7 +113,9 @@ function useRankAnimations(container: RefObject<HTMLDivElement | null>, rows: Ro
 
 export function LiveLeaderboard({ initial, me }: { initial: Board; me: number | null }) {
   const { board, offline } = useLiveBoard(initial);
-  const { rows, status, registered } = board;
+  const { rows, status, registered, kind, eventTitle } = board;
+  // The event board is final once the event is over.
+  const final = kind === "event" && status === "ended";
   const podium = rows.slice(0, 3);
   const rest = rows.slice(3);
 
@@ -123,14 +127,37 @@ export function LiveLeaderboard({ initial, me }: { initial: Board; me: number | 
       <section className="relative overflow-clip rounded-[2rem] bg-ink text-white lg:rounded-[2.5rem]">
         <div className="bg-grid absolute inset-0" aria-hidden />
         <div className="absolute -left-32 -top-32 size-[320px] glow sm:size-[520px]" aria-hidden />
+        <SnowSky />
         <div className="relative mx-auto max-w-7xl px-5 pb-10 pt-28 sm:px-8 sm:pb-14 sm:pt-36">
           <div className="flex items-end justify-between gap-8">
             <div className="min-w-0">
-              <p className="font-mono text-xs text-knight-300 sm:text-sm">{"> ctf --leaderboard"}</p>
+              <p className="font-mono text-xs text-knight-300 sm:text-sm">{"> ctf --leaderboard 🦌"}</p>
               <h1 className="headline mt-4 text-[clamp(3.5rem,11vw,8.5rem)]">Leaderboard</h1>
+              {eventTitle && (
+                <nav className="mt-5 flex flex-wrap gap-2" aria-label="Choose a leaderboard">
+                  {(
+                    [
+                      ["event", `🎄 ${eventTitle}`],
+                      ["all", "All-time"],
+                    ] as const
+                  ).map(([k, label]) => (
+                    <Link
+                      key={k}
+                      href={`/ctf/leaderboard?board=${k}`}
+                      aria-current={kind === k ? "page" : undefined}
+                      className={`rounded-full px-4 py-2 text-sm font-bold transition ${
+                        kind === k ? "bg-white text-ink" : "bg-white/10 text-white ring-1 ring-white/15 hover:bg-white/20"
+                      }`}
+                    >
+                      {label}
+                    </Link>
+                  ))}
+                </nav>
+              )}
               <p className="mt-4 flex flex-wrap items-center gap-x-1.5 font-mono text-sm text-white/60">
                 <span>
                   {registered} registered · {rows.length} on the board
+                  {final && " · final results"}
                 </span>
                 {status === "live" &&
                   (offline ? (

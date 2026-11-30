@@ -78,6 +78,13 @@
       "when": 1794262993023,
       "tag": "0010_admin_flag",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796025625517,
+      "tag": "0011_event_challenges",
+      "breakpoints": true
     }
   ]
 }

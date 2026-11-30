@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
-import { contestStatus } from "@/lib/ctf/contest";
+import { boardMode } from "@/lib/ctf/contest";
 import { toId } from "@/lib/form";
 import { TIME_ZONE } from "@/lib/time-zone";
 import { registerHref } from "@/lib/auth/next";
@@ -12,6 +12,7 @@ import { AutoRefresh } from "../../_components/auto-refresh";
 import { Description } from "../../_components/description";
 import { FlagForm } from "../../_components/flag-form";
 import { Hint } from "../../_components/hint";
+import { SnowSky } from "../../_components/snow-sky";
 
 export const metadata: Metadata = { title: "Challenge | Knights Hack CTF" };
 
@@ -28,23 +29,27 @@ export default async function ChallengePage({ params }: PageProps<"/ctf/challeng
   if (!id) notFound();
 
   const contest = await getContest();
-  const status = contestStatus(contest);
-  // Same rule as the challenge list: nothing is visible until the contest is live or over.
-  if (status !== "live" && status !== "ended") redirect("/ctf");
+  // Same rule as the challenge list: nothing during a countdown or while closed, only event challenges during the event.
+  const mode = boardMode(contest);
+  if (mode === "countdown" || mode === "paused") redirect("/ctf");
 
-  const [challenge, solvers] = await Promise.all([getPublicChallenge(id), listSolvers(id)]);
-  if (!challenge) notFound();
+  const [challenge, solvers] = await Promise.all([getPublicChallenge(id, mode === "event"), listSolvers(id)]);
+  if (!challenge) {
+    if (mode === "event") redirect("/ctf");
+    notFound();
+  }
 
   const solved = solvers.some((s) => s.playerId === player.id);
   const external = challenge.url.startsWith("http");
 
   return (
     <>
-      {status === "live" && <AutoRefresh every={30_000} />}
+      {mode === "event" && <AutoRefresh every={30_000} />}
 
       <section className="relative overflow-clip rounded-[2rem] bg-ink text-white lg:rounded-[2.5rem]">
         <div className="bg-grid absolute inset-0" aria-hidden />
         <div className="absolute -right-32 -top-32 size-[320px] glow sm:size-[520px]" aria-hidden />
+        <SnowSky />
         <div className="relative mx-auto max-w-7xl px-5 pb-10 pt-28 sm:px-8 sm:pb-14 sm:pt-36">
           <Link href="/ctf" className="inline-flex min-h-10 items-center font-mono text-xs text-knight-300 hover:text-white sm:text-sm">
             ← All challenges
@@ -139,7 +144,7 @@ export default async function ChallengePage({ params }: PageProps<"/ctf/challeng
 
             <Step n={2 + Number(Boolean(challenge.url)) + Number(Boolean(challenge.hint))} title="Submit your flag" done={solved}>
               <div className="max-w-xl">
-                <FlagForm id={challenge.id} solved={solved} canSubmit={status === "live"} points={challenge.points} />
+                <FlagForm id={challenge.id} solved={solved} canSubmit points={challenge.points} />
               </div>
               {solved && (
                 <Link href="/ctf" className="mt-4 inline-flex min-h-12 items-center rounded-full bg-ink px-6 font-bold text-white transition hover:bg-knight-600 active:scale-[0.98]">

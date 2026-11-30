@@ -3,8 +3,8 @@ import { TIME_ZONE } from "@/lib/time-zone";
 export type ContestStatus = "upcoming" | "live" | "paused" | "ended";
 
 /**
- * What state the CTF is in right now. Dates are optional: with none set the board
- * is always open, and "paused" is the off switch. Pure, so the player side can reuse it.
+ * The scheduled event's state (dates are optional; with none set this is always "live").
+ * What players can actually play is boardMode below. Pure, so the player side can reuse it.
  */
 export function contestStatus(
   c: { startAt: Date | null; endAt: Date | null; paused: boolean },
@@ -14,6 +14,33 @@ export function contestStatus(
   if (c.paused) return "paused";
   if (c.startAt && now < c.startAt) return "upcoming";
   return "live";
+}
+
+type Schedule = { startAt: Date | null; endAt: Date | null; paused: boolean };
+
+/** An event needs both a start and an end. Without one, the CTF is just always open. */
+export const hasEvent = (c: { startAt: Date | null; endAt: Date | null }): c is { startAt: Date; endAt: Date } =>
+  !!(c.startAt && c.endAt);
+
+/** The event's window, for event-only scoring. Null when no event is scheduled. */
+export const eventWindow = (c: { startAt: Date | null; endAt: Date | null }) =>
+  hasEvent(c) ? { start: c.startAt, end: c.endAt } : null;
+
+/**
+ * What players can play right now:
+ * - "open": every published challenge (no event scheduled, or the event is over)
+ * - "countdown": an event is coming up; everything is hidden and the board shows a countdown
+ * - "event": the event is running; only event challenges are shown
+ * - "paused": the off switch; nothing is shown
+ */
+export type BoardMode = "open" | "countdown" | "event" | "paused";
+
+export function boardMode(c: Schedule, now = new Date()): BoardMode {
+  if (c.paused) return "paused";
+  if (!hasEvent(c)) return "open";
+  if (now < c.startAt) return "countdown";
+  if (now < c.endAt) return "event";
+  return "open";
 }
 
 const partsIn = (date: Date) => {

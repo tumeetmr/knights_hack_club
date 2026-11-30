@@ -12,6 +12,7 @@ import { hashPassword } from "@/lib/auth/password";
 import { rawValues, toId, type FormState } from "@/lib/form";
 import { clearAttempts } from "@/lib/rate-limit";
 import { requireAdmin } from "./session";
+import { christmasPack } from "./xmas/pack";
 
 // Every admin tab shows contest and challenge data, so refresh them all.
 const refresh = () => revalidatePath("/ctf/admin", "layout");
@@ -27,6 +28,9 @@ export async function saveContestAction(_prev: FormState, fd: FormData): Promise
 
   const startAt = fromLocalInput(values.start ?? "");
   const endAt = fromLocalInput(values.end ?? "");
+  if (!startAt !== !endAt) {
+    return { error: "An event needs both a start and an end. Leave both blank for no event.", values };
+  }
   if (startAt && endAt && endAt <= startAt) {
     return { error: "The end must be after the start.", values };
   }
@@ -38,6 +42,21 @@ export async function saveContestAction(_prev: FormState, fd: FormData): Promise
     .where(eq(contest.id, 1));
   refresh();
   return { ok: "Contest settings saved.", values };
+}
+
+/**
+ * After an event: move its challenges into the main CTF for good and clear the dates, ready for the
+ * next event. The event's own leaderboard goes away with it, so announce the winners first.
+ */
+export async function archiveEventAction() {
+  await requireAdmin();
+  const db = await getDb();
+  await db.transaction(async (tx) => {
+    await tx.update(challenges).set({ event: false }).where(eq(challenges.event, true));
+    await tx.update(contest).set({ startAt: null, endAt: null }).where(eq(contest.id, 1));
+  });
+  refresh();
+  revalidatePath("/ctf", "layout");
 }
 
 /** The quick open/close switch on the overview. */
@@ -66,7 +85,7 @@ export async function saveChallengeAction(_prev: FormState, fd: FormData): Promi
     : undefined;
   if (id && !existing) return { error: "That challenge no longer exists.", values };
 
-  const parsed = parseChallenge({ ...values, published: values.published === "on" }, existing?.flag);
+  const parsed = parseChallenge({ ...values, published: values.published === "on", event: values.event === "on" }, existing?.flag);
   if ("error" in parsed) return { error: parsed.error, values };
   const data = parsed.data;
 
@@ -190,6 +209,38 @@ export async function importChallengesAction(_prev: FormState, fd: FormData): Pr
   });
   refresh();
   return { ok: `Imported ${rows.length} challenge${rows.length === 1 ? "" : "s"}. Challenges are drafts unless they set "published": true.` };
+}
+
+/**
+ * Adds the 25-challenge Christmas CTF. Its flags are built from the server secret here, so they never
+ * sit in the public repo. Challenges whose title already exists are skipped, so clicking twice is safe.
+ */
+export async function addChristmasPackAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const publish = fd.get("publish") === "on";
+  const rows: ChallengeInput[] = [];
+  for (const item of christmasPack(publish)) {
+    const parsed = parseChallenge({ ...item });
+    if ("error" in parsed) return { error: `${item.title}: ${parsed.error}` };
+    rows.push(parsed.data);
+  }
+
+  const db = await getDb();
+  const added = await db.transaction(async (tx) => {
+    const existing = new Set((await tx.select({ title: challenges.title }).from(challenges)).map((c) => c.title.toLowerCase()));
+    const fresh = rows.filter((r) => !existing.has(r.title.toLowerCase()));
+    if (fresh.length) {
+      const [{ position }] = await tx.select({ position: nextPosition }).from(challenges);
+      await tx.insert(challenges).values(fresh.map((r, i) => ({ ...r, position: position + i })));
+    }
+    return fresh.length;
+  });
+  refresh();
+  if (!added) return { ok: "The Christmas pack is already added. Nothing new to import." };
+  const skipped = rows.length - added;
+  return {
+    ok: `Added ${added} Christmas challenge${added === 1 ? "" : "s"}${publish ? " and published them" : " as drafts"}.${skipped ? ` Skipped ${skipped} that already existed.` : ""}`,
+  };
 }
 
 // --- Players ---------------------------------------------------------------

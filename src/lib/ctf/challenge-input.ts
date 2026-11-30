@@ -18,6 +18,8 @@ const schema = z.object({
     .max(10000, "Points can't exceed 10000"),
   flag: text(120, "Flag"),
   published: z.boolean(),
+  /** Part of the scheduled event. */
+  event: z.boolean(),
 });
 
 export type ChallengeInput = Omit<z.infer<typeof schema>, "flag"> & { flag: string };
@@ -34,6 +36,7 @@ export function parseChallenge(
     ...raw,
     points: raw.points === undefined || raw.points === "" ? 100 : raw.points,
     published: raw.published === true || raw.published === "on" || raw.published === "true",
+    event: raw.event === true || raw.event === "on" || raw.event === "true",
   });
   if (!result.success) return { error: result.error.issues[0].message };
 

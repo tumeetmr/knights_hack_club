@@ -1,28 +1,13 @@
 import type { Metadata } from "next";
-import { JoinQr } from "@/app/games/_components/join-qr";
-import { contestStatus } from "@/lib/ctf/contest";
 import { getStudent } from "@/lib/auth/session";
-import { countPlayers, getContest, getLeaderboard } from "@/lib/ctf/queries";
+import { loadBoard } from "@/lib/ctf/board";
 import { LiveLeaderboard } from "./live-leaderboard";
 
 export const metadata: Metadata = { title: "Leaderboard | Knights Hack CTF" };
 
-export default async function LeaderboardPage() {
-  const [player, contest, rows, registered] = await Promise.all([
-    getStudent(),
-    getContest(),
-    getLeaderboard(100),
-    countPlayers(),
-  ]);
-
-  return (
-    <LiveLeaderboard
-      initial={{
-        status: contestStatus(contest),
-        registered,
-        rows: rows.map(({ playerId, name, score, solved }) => ({ playerId, name, score, solved })),
-      }}
-      me={player?.id ?? null}
-    />
-  );
+export default async function LeaderboardPage({ searchParams }: PageProps<"/ctf/leaderboard">) {
+  const { board } = await searchParams;
+  const [player, initial] = await Promise.all([getStudent(), loadBoard(typeof board === "string" ? board : null)]);
+  // Remount on tab change so polling and animations start fresh for the other board.
+  return <LiveLeaderboard key={initial.kind} initial={initial} me={player?.id ?? null} />;
 }

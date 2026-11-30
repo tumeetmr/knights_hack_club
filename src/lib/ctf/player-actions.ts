@@ -7,7 +7,7 @@ import { challenges, solves } from "@/db/schema";
 import { requireStudent } from "@/lib/auth/session";
 import { toId } from "@/lib/form";
 import { tooMany } from "@/lib/rate-limit";
-import { contestStatus } from "./contest";
+import { boardMode } from "./contest";
 import { getContest } from "./queries";
 import { challengeValue } from "./scoring";
 
@@ -33,13 +33,16 @@ export async function submitFlagAction(_prev: SubmitState, fd: FormData): Promis
     return { id, error: "Slow down. Wait a minute before trying again." };
   }
   const contest = await getContest();
-  if (contestStatus(contest) !== "live") return { id, error: "The contest isn't accepting flags right now." };
+  const mode = boardMode(contest);
+  if (mode === "countdown") return { id, error: "The event hasn't started yet." };
+  if (mode === "paused") return { id, error: "The CTF isn't accepting flags right now." };
 
   const db = await getDb();
   const [challenge] = await db
     .select()
     .from(challenges)
-    .where(and(eq(challenges.id, id), eq(challenges.published, true)));
+    // While the event runs, only its challenges take flags.
+    .where(and(eq(challenges.id, id), eq(challenges.published, true), mode === "event" ? eq(challenges.event, true) : undefined));
   if (!challenge) return { id, error: "That challenge isn't available." };
 
   if (guess !== challenge.flag) {

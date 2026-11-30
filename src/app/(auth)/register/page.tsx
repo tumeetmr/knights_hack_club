@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { AuthPanel } from "@/components/auth/auth-panel";
 import { loginHref, safeNext, verifyHref } from "@/lib/auth/next";
 import { getSession } from "@/lib/auth/session";
-import { contestStatus, formatContestTime } from "@/lib/ctf/contest";
+import { boardMode, formatContestTime } from "@/lib/ctf/contest";
 import { getContest } from "@/lib/ctf/queries";
 import { RegisterForm } from "./register-form";
 
@@ -59,16 +59,16 @@ export default async function RegisterPage({ searchParams }: PageProps<"/registe
 
 async function ctfWhen() {
   const contest = await getContest();
-  const status = contestStatus(contest);
-  return status === "upcoming" && contest.startAt
-    ? `Starts ${formatContestTime(contest.startAt)}, so register now and be ready.`
-    : status === "live"
-      ? contest.endAt
-        ? `Live now. Play until ${formatContestTime(contest.endAt)}`
-        : "Open now. Play anytime."
-      : status === "paused"
-        ? "Closed right now, but you can register ahead."
-        : "This round is over. You can still register and look at the challenges.";
+  switch (boardMode(contest)) {
+    case "countdown":
+      return `${contest.title} starts ${formatContestTime(contest.startAt)}, so register now and be ready.`;
+    case "event":
+      return `${contest.title} is live now. Play until ${formatContestTime(contest.endAt)}.`;
+    case "paused":
+      return "Closed right now, but you can register ahead.";
+    default:
+      return "Open now. Play anytime.";
+  }
 }
 
 function Steps({ steps }: { steps: ReactNode[] }) {
